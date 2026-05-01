@@ -1,0 +1,43 @@
+services:
+  article-service:
+    build:
+      context: ./services/article-service
+    ports:
+      - "8001:8001"
+    environment:
+      - MONGO_DETAILS=${MONGO_DETAILS}
+      - RABBITMQ_HOST=${RABBITMQ_HOST}
+    depends_on:
+      - mongodb
+      - rabbitmq
+
+  mongodb:
+    image: mongo:latest
+    ports:
+      - "27017:27017"
+
+  # BU SEVİYE DİĞERLERİYLE AYNI OLMALI
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  analysis-service:
+    build:
+      context: ./services/analysis-service
+    environment:
+      - RABBITMQ_HOST=rabbitmq
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - PYTHONUNBUFFERED=1
+    depends_on:
+      - rabbitmq
+    restart: always     # GÜNCELLE: Hata ne olursa olsun sistem ayağa kalkana kadar dener
+
+  auth-service:
+    build:
+      context: ./services/auth-service
+    ports:
+      - "8002:8002"
+    depends_on:
+      - mongodb
